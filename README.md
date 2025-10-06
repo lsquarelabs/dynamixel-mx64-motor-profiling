@@ -5,36 +5,6 @@ A modern, responsive web-based GUI for profiling and configuring Dynamixel MX-64
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Python](https://img.shields.io/badge/python-3.8+-blue.svg)
 
-## Features
-
-- **Real-time Motor Monitoring**: Live WebSocket-based data streaming at 50Hz
-- **Interactive Graphs**: 7 real-time graphs with hover tooltips
-  - Position (degrees and raw pulse values)
-  - Velocity
-  - Current
-  - PWM
-  - Input Voltage
-  - Temperature
-- **Parameter Configuration**: Edit EEPROM and RAM control table parameters
-  - Communication settings
-  - Operation modes
-  - PID gains (with actual Kp/Ki/Kd calculations)
-  - Limits and safety settings
-- **Responsive Design**: Works on all screen sizes
-- **Dark/Light Theme**: Toggle between themes with persistent preference
-- **Safety Features**: Validation, confirmation modals, and error handling
-
-## Screenshots
-
-### Home Page - Motor Parameters
-View real-time motor control table values with decimal, hex, and actual unit conversions.
-
-### Edit Configuration
-Modify motor settings with real-time validation and confirmation dialogs.
-
-### Real-time Graphs
-Monitor motor performance with interactive, responsive graphs featuring fixed Y-axis ranges and hover tooltips.
-
 ## Installation
 
 ### Prerequisites
@@ -137,6 +107,36 @@ http://localhost:8000
 3. Hover over graphs to see exact values
 4. Click **Stop** to pause recording
 5. Click **Clear All** to reset all graphs
+
+## Features
+
+- **Real-time Motor Monitoring**: Live WebSocket-based data streaming at 50Hz
+- **Interactive Graphs**: 7 real-time graphs with hover tooltips
+  - Position (degrees and raw pulse values)
+  - Velocity
+  - Current
+  - PWM
+  - Input Voltage
+  - Temperature
+- **Parameter Configuration**: Edit EEPROM and RAM control table parameters
+  - Communication settings
+  - Operation modes
+  - PID gains (with actual Kp/Ki/Kd calculations)
+  - Limits and safety settings
+- **Responsive Design**: Works on all screen sizes
+- **Dark/Light Theme**: Toggle between themes with persistent preference
+- **Safety Features**: Validation, confirmation modals, and error handling
+
+## Screenshots
+
+### Home Page - Motor Parameters
+View real-time motor control table values with decimal, hex, and actual unit conversions.
+
+### Edit Configuration
+Modify motor settings with real-time validation and confirmation dialogs.
+
+### Real-time Graphs
+Monitor motor performance with interactive, responsive graphs featuring fixed Y-axis ranges and hover tooltips.
 
 ## File Structure
 
