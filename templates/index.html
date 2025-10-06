@@ -1,0 +1,2085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Motor Profiling GUI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            padding: 0;
+            margin: 0;
+            transition: background-color 0.3s ease;
+        }
+
+        /* Dark Theme */
+        body.dark-theme {
+            background-color: #1a1a1a;
+        }
+
+        body.dark-theme .app-container {
+            background: #2d2d2d;
+        }
+
+        body.dark-theme header {
+            background-color: #3a3a3a;
+            border-bottom-color: #444;
+        }
+
+        body.dark-theme h1,
+        body.dark-theme h2,
+        body.dark-theme h3,
+        body.dark-theme h4 {
+            color: #e0e0e0;
+        }
+
+        body.dark-theme .motor-data h2 {
+            color: #b0b0b0;
+        }
+
+        body.dark-theme table {
+            color: #e0e0e0;
+        }
+
+        body.dark-theme thead {
+            background-color: #0056b3;
+        }
+
+        body.dark-theme tbody tr {
+            border-bottom-color: #444;
+        }
+
+        body.dark-theme tbody tr:hover {
+            background-color: #3a3a3a;
+        }
+
+        body.dark-theme tbody tr:nth-child(even) {
+            background-color: #333;
+        }
+
+        body.dark-theme td {
+            color: #b0b0b0;
+        }
+
+        body.dark-theme .no-data {
+            color: #888;
+        }
+
+        body.dark-theme .config-section h3 {
+            background-color: #3a3a3a;
+            color: #b0b0b0;
+        }
+
+        body.dark-theme .config-item label {
+            color: #b0b0b0;
+        }
+
+        body.dark-theme .config-item input,
+        body.dark-theme .config-item select,
+        body.dark-theme select {
+            background-color: #3a3a3a;
+            border-color: #555;
+            color: #e0e0e0;
+        }
+
+        body.dark-theme .config-item input:disabled,
+        body.dark-theme .config-item select:disabled,
+        body.dark-theme select:disabled {
+            background-color: #2a2a2a;
+            color: #666;
+        }
+
+        body.dark-theme .config-item .hint {
+            color: #888;
+        }
+
+        body.dark-theme .modal {
+            background: #2d2d2d;
+            color: #e0e0e0;
+        }
+
+        body.dark-theme .modal h2 {
+            color: #e0e0e0;
+        }
+
+        body.dark-theme .change-item {
+            background-color: #3a3a3a;
+            border-left-color: #007bff;
+        }
+
+        body.dark-theme .change-item .param-name {
+            color: #b0b0b0;
+        }
+
+        body.dark-theme .change-item .value-change {
+            color: #888;
+        }
+
+        body.dark-theme p {
+            color: #b0b0b0;
+        }
+
+        .app-container {
+            width: 85vw;
+            margin: 0 auto;
+            display: flex;
+            min-height: 100vh;
+            background: white;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+
+        .sidebar {
+            width: 15vw;
+            background-color: #c82333;
+            color: white;
+            padding: 20px 0;
+            position: relative;
+            transition: background-color 0.3s ease;
+        }
+
+        .sidebar.connected {
+            background-color: #218838;
+        }
+
+        .connection-indicator {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .status-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background-color: white;
+            box-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+        }
+
+        .sidebar-menu {
+            margin-top: 60px;
+        }
+
+        .sidebar-item {
+            padding: 15px 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+            color: white;
+        }
+
+        .sidebar-item:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .sidebar-item.active {
+            background-color: white;
+            color: #333;
+            border-left-color: transparent;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .container {
+            width: 100%;
+        }
+
+        header {
+            margin-bottom: 20px;
+            padding: 20px;
+            border-bottom: 2px solid #eee;
+            text-align: center;
+            background-color: #f8f9fa;
+            border-radius: 6px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            justify-content: center;
+            margin-top: 15px;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .btn-connect {
+            background-color: #28a745;
+            color: white;
+        }
+
+        .btn-connect:hover {
+            background-color: #218838;
+        }
+
+        .btn-disconnect {
+            background-color: #dc3545;
+            color: white;
+        }
+
+        .btn-disconnect:hover {
+            background-color: #c82333;
+        }
+
+        .btn-connect:disabled,
+        .btn-disconnect:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        select {
+            padding: 10px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 14px;
+            background-color: white;
+            cursor: pointer;
+        }
+
+        select:disabled {
+            background-color: #e9ecef;
+            cursor: not-allowed;
+        }
+
+        .motor-data {
+            margin-top: 20px;
+        }
+
+        .motor-data h2 {
+            color: #495057;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        thead {
+            background-color: #007bff;
+            color: white;
+        }
+
+        th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        tbody tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        tbody tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+        td {
+            padding: 10px 12px;
+            font-size: 13px;
+            color: #495057;
+        }
+
+        .error-message {
+            background-color: #f8d7da;
+            color: #721c24;
+            padding: 12px;
+            border-radius: 4px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+            font-style: italic;
+        }
+
+        /* Edit Configuration Styles */
+        .config-section {
+            margin-bottom: 30px;
+        }
+
+        .config-section h3 {
+            color: #495057;
+            margin-bottom: 15px;
+            padding: 10px;
+            background-color: #e9ecef;
+            border-radius: 4px;
+        }
+
+        .config-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .config-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .config-item label {
+            font-weight: 500;
+            font-size: 13px;
+            color: #495057;
+        }
+
+        .config-item input,
+        .config-item select {
+            padding: 8px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .config-item input:disabled,
+        .config-item select:disabled {
+            background-color: #e9ecef;
+            cursor: not-allowed;
+        }
+
+        .config-item input.invalid {
+            border-color: #dc3545;
+            background-color: #f8d7da;
+        }
+
+        .config-item .hint {
+            font-size: 11px;
+            color: #6c757d;
+            font-style: italic;
+        }
+
+        .config-item .error-hint {
+            font-size: 11px;
+            color: #dc3545;
+            font-weight: 500;
+            display: none;
+        }
+
+        .config-item .error-hint.show {
+            display: block;
+        }
+
+        .save-button {
+            padding: 12px 30px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            margin-top: 20px;
+        }
+
+        .save-button:hover {
+            background-color: #0056b3;
+        }
+
+        .save-button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 8px;
+            padding: 30px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .changes-list {
+            margin: 20px 0;
+        }
+
+        .change-item {
+            padding: 12px;
+            margin-bottom: 10px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+            border-left: 3px solid #007bff;
+        }
+
+        .change-item .param-name {
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 5px;
+        }
+
+        .change-item .value-change {
+            font-size: 14px;
+            color: #6c757d;
+        }
+
+        .change-item .old-value {
+            color: #dc3545;
+            text-decoration: line-through;
+        }
+
+        .change-item .new-value {
+            color: #28a745;
+            font-weight: 500;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 25px;
+        }
+
+        .btn-approve {
+            padding: 12px 40px;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .btn-approve:hover {
+            background-color: #218838;
+        }
+
+        .btn-reject {
+            padding: 12px 40px;
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .btn-reject:hover {
+            background-color: #c82333;
+        }
+
+        /* Graph Canvas Styles */
+        .graph-canvas {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        /* Theme Toggle Button */
+        .theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background-color: #333;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            cursor: pointer;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+        }
+
+        body.dark-theme .theme-toggle {
+            background-color: #ffc107;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <!-- Theme Toggle Button -->
+    <button class="theme-toggle" id="themeToggle" title="Toggle Dark/Light Mode">
+        <span id="themeIcon">🌙</span>
+    </button>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="connection-indicator">
+                <div id="statusDot" class="status-dot"></div>
+                <span id="statusText">Disconnected</span>
+            </div>
+            <div class="sidebar-menu">
+                <div class="sidebar-item active" data-page="home">Home</div>
+                <div class="sidebar-item" data-page="edit-config">Edit Configuration</div>
+                <div class="sidebar-item" data-page="graphs">Graphs</div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="container">
+                <header>
+                    <h1>Dynamixel Motors Profiling GUI</h1>
+                    <div class="controls">
+                        <button id="btnConnect" class="btn-connect">Connect</button>
+                        <button id="btnDisconnect" class="btn-disconnect" disabled>Disconnect</button>
+
+                        <label for="motorSelect">Motor:</label>
+                        <select id="motorSelect" disabled>
+                            <option value="">Select a motor</option>
+                            <option value="1">ID 1 - Hip Motor</option>
+                            <option value="2">ID 2 - Knee Motor</option>
+                        </select>
+                    </div>
+                </header>
+
+                <div id="errorMessage" class="error-message"></div>
+
+                <!-- Dynamic Content Area -->
+                <div id="dynamicContent">
+                    <!-- Home Page -->
+                    <div id="homePage" class="page-content">
+                        <div class="motor-data">
+                            <h2 id="motorTitle">Motor Parameters</h2>
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Address</th>
+                                        <th>Item</th>
+                                        <th>Decimal</th>
+                                        <th>Hex</th>
+                                        <th>Actual</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="motorTableBody">
+                                    <tr>
+                                        <td colspan="5" class="no-data">Connect to a motor to view parameters</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Edit Configuration Page -->
+                    <div id="editConfigPage" class="page-content" style="display: none;">
+                        <h2>Edit Motor Configuration</h2>
+                        <p style="color: #6c757d; margin-bottom: 20px;">Modify EEPROM parameters for the selected motor. Changes require motor to be connected and torque disabled.</p>
+
+                        <div id="configWarning" class="error-message" style="display: none; margin-bottom: 20px;">
+                            Please connect to motors and select a motor to edit configuration.
+                        </div>
+
+                        <!-- EEPROM Configuration -->
+                        <div class="config-section">
+                            <h3>Communication Settings</h3>
+                            <div class="config-grid">
+                                <div class="config-item">
+                                    <label for="cfgBaudRate">Baud Rate</label>
+                                    <select id="cfgBaudRate" disabled>
+                                        <option value="0">9600 bps</option>
+                                        <option value="1">57600 bps</option>
+                                        <option value="2">115200 bps</option>
+                                        <option value="3">1M bps</option>
+                                        <option value="4">2M bps</option>
+                                        <option value="5">3M bps</option>
+                                        <option value="6">4M bps</option>
+                                        <option value="7">4.5M bps</option>
+                                    </select>
+                                    <span class="hint">Address: 8</span>
+                                </div>
+                                <div class="config-item">
+                                    <label for="cfgReturnDelay">Return Delay Time (μsec)</label>
+                                    <input type="number" id="cfgReturnDelay" min="0" max="508" step="2" disabled placeholder="Loading...">
+                                    <span class="hint">Address: 9 (Range: 0-508 μsec)</span>
+                                    <span class="error-hint" id="cfgReturnDelayError"></span>
+                                </div>
+                                <div class="config-item">
+                                    <label for="cfgSecondaryID">Secondary (Shadow) ID</label>
+                                    <input type="number" id="cfgSecondaryID" min="0" max="255" disabled placeholder="Loading...">
+                                    <span class="hint">Address: 12 (253-255: Disabled)</span>
+                                    <span class="error-hint" id="cfgSecondaryIDError"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="config-section">
+                            <h3>Operation Settings</h3>
+                            <div class="config-grid">
+                                <div class="config-item">
+                                    <label for="cfgDriveMode">Drive Mode</label>
+                                    <select id="cfgDriveMode" disabled>
+                                        <option value="0">Normal, Velocity-based Profile</option>
+                                        <option value="1">Reverse, Velocity-based Profile</option>
+                                        <option value="4">Normal, Time-based Profile</option>
+                                        <option value="5">Reverse, Time-based Profile</option>
+                                    </select>
+                                    <span class="hint">Address: 10</span>
+                                </div>
+                                <div class="config-item">
+                                    <label for="cfgOperatingMode">Operating Mode</label>
+                                    <select id="cfgOperatingMode" disabled>
+                                        <option value="0">Current Control</option>
+                                        <option value="1">Velocity Control</option>
+                                        <option value="3">Position Control</option>
+                                        <option value="4">Extended Position</option>
+                                        <option value="5">Current-based Position</option>
+                                        <option value="16">PWM Control</option>
+                                    </select>
+                                    <span class="hint">Address: 11</span>
+                                </div>
+                                <div class="config-item">
+                                    <label for="cfgHomingOffset">Homing Offset (degrees)</label>
+                                    <input type="number" id="cfgHomingOffset" step="0.088" disabled placeholder="Loading...">
+                                    <span class="hint">Address: 20 (Range: -255 to 255 rev)</span>
+                                    <span class="error-hint" id="cfgHomingOffsetError"></span>
+                                </div>
+                                <div class="config-item">
+                                    <label for="cfgMovingThreshold">Moving Threshold (rev/min)</label>
+                                    <input type="number" id="cfgMovingThreshold" step="0.229" min="0" disabled placeholder="Loading...">
+                                    <span class="hint">Address: 24 (Range: 0-234 rev/min)</span>
+                                    <span class="error-hint" id="cfgMovingThresholdError"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="config-section">
+                            <h3>Control Gains (PID & Feedforward)</h3>
+                            <div class="config-grid">
+                                <div class="config-item">
+                                    <label for="cfgPositionDGain">Position D Gain</label>
+                                    <input type="number" id="cfgPositionDGain" min="0" max="16383" disabled placeholder="Loading...">
+                                    <span class="hint">Address: 80 (Range: 0-16383) <span id="cfgPositionDGainActual"></span></span>
+                                    <span class="error-hint" id="cfgPositionDGainError"></span>
+                                </div>
+                                <div class="config-item">
+                                    <label for="cfgPositionIGain">Position I Gain</label>
+                                    <input type="number" id="cfgPositionIGain" min="0" max="16383" disabled placeholder="Loading...">
+                                    <span class="hint">Address: 82 (Range: 0-16383) <span id="cfgPositionIGainActual"></span></span>
+                                    <span class="error-hint" id="cfgPositionIGainError"></span>
+                                </div>
+                                <div class="config-item">
+                                    <label for="cfgPositionPGain">Position P Gain</label>
+                                    <input type="number" id="cfgPositionPGain" min="0" max="16383" disabled placeholder="Loading...">
+                                    <span class="hint">Address: 84 (Range: 0-16383) <span id="cfgPositionPGainActual"></span></span>
+                                    <span class="error-hint" id="cfgPositionPGainError"></span>
+                                </div>
+                                <div class="config-item">
+                                    <label for="cfgVelocityIGain">Velocity I Gain</label>
+                                    <input type="number" id="cfgVelocityIGain" min="0" max="16383" disabled placeholder="Loading...">
+                                    <span class="hint">Address: 76 (Range: 0-16383) <span id="cfgVelocityIGainActual"></span></span>
+                                    <span class="error-hint" id="cfgVelocityIGainError"></span>
+                                </div>
+                                <div class="config-item">
+                                    <label for="cfgVelocityPGain">Velocity P Gain</label>
+                                    <input type="number" id="cfgVelocityPGain" min="0" max="16383" disabled placeholder="Loading...">
+                                    <span class="hint">Address: 78 (Range: 0-16383) <span id="cfgVelocityPGainActual"></span></span>
+                                    <span class="error-hint" id="cfgVelocityPGainError"></span>
+                                </div>
+                                <div class="config-item">
+                                    <label for="cfgFeedforward2ndGain">Feedforward 2nd Gain</label>
+                                    <input type="number" id="cfgFeedforward2ndGain" min="0" max="16383" disabled placeholder="Loading...">
+                                    <span class="hint">Address: 88 (Range: 0-16383)</span>
+                                    <span class="error-hint" id="cfgFeedforward2ndGainError"></span>
+                                </div>
+                                <div class="config-item">
+                                    <label for="cfgFeedforward1stGain">Feedforward 1st Gain</label>
+                                    <input type="number" id="cfgFeedforward1stGain" min="0" max="16383" disabled placeholder="Loading...">
+                                    <span class="hint">Address: 90 (Range: 0-16383)</span>
+                                    <span class="error-hint" id="cfgFeedforward1stGainError"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="config-section">
+                            <h3>Limits</h3>
+                            <div class="config-grid">
+                                <div class="config-item">
+                                    <label for="cfgTempLimit">Temperature Limit (°C)</label>
+                                    <input type="number" id="cfgTempLimit" min="0" max="100" disabled placeholder="Loading...">
+                                    <span class="hint">Address: 31 (Range: 0-100°C)</span>
+                                    <span class="error-hint" id="cfgTempLimitError"></span>
+                                </div>
+                                <div class="config-item">
+                                    <label for="cfgMaxVoltage">Max Voltage Limit (V)</label>
+                                    <input type="number" id="cfgMaxVoltage" step="0.1" min="5.0" max="16.0" disabled placeholder="Loading...">
+                                    <span class="hint">Address: 32 (Range: 5.0-16.0V)</span>
+                                    <span class="error-hint" id="cfgMaxVoltageError"></span>
+                                </div>
+                                <div class="config-item">
+                                    <label for="cfgMinVoltage">Min Voltage Limit (V)</label>
+                                    <input type="number" id="cfgMinVoltage" step="0.1" min="5.0" max="16.0" disabled placeholder="Loading...">
+                                    <span class="hint">Address: 34 (Range: 5.0-16.0V)</span>
+                                    <span class="error-hint" id="cfgMinVoltageError"></span>
+                                </div>
+                                <div class="config-item">
+                                    <label for="cfgPWMLimit">PWM Limit (%)</label>
+                                    <input type="number" id="cfgPWMLimit" step="0.1" min="0" max="100" disabled placeholder="Loading...">
+                                    <span class="hint">Address: 36 (Range: 0-100%)</span>
+                                    <span class="error-hint" id="cfgPWMLimitError"></span>
+                                </div>
+                                <div class="config-item">
+                                    <label for="cfgCurrentLimit">Current Limit (mA)</label>
+                                    <input type="number" id="cfgCurrentLimit" step="2.69" min="0" max="5221.29" disabled placeholder="Loading...">
+                                    <span class="hint">Address: 38 (Raw: 0-1941, Display: ~0-5221mA)</span>
+                                    <span class="error-hint" id="cfgCurrentLimitError"></span>
+                                </div>
+                                <div class="config-item">
+                                    <label for="cfgAccelerationLimit">Acceleration Limit (rev/min²)</label>
+                                    <input type="number" id="cfgAccelerationLimit" min="0" max="32767" disabled placeholder="Loading...">
+                                    <span class="hint">Address: 40 (Range: 0-32767)</span>
+                                    <span class="error-hint" id="cfgAccelerationLimitError"></span>
+                                </div>
+                                <div class="config-item">
+                                    <label for="cfgVelocityLimit">Velocity Limit (rev/min)</label>
+                                    <input type="number" id="cfgVelocityLimit" step="0.229" min="0" max="234" disabled placeholder="Loading...">
+                                    <span class="hint">Address: 44 (Range: 0-234 rev/min)</span>
+                                    <span class="error-hint" id="cfgVelocityLimitError"></span>
+                                </div>
+                                <div class="config-item">
+                                    <label for="cfgMaxPosition">Max Position Limit (degrees)</label>
+                                    <input type="number" id="cfgMaxPosition" step="0.088" min="0" max="360" disabled placeholder="Loading...">
+                                    <span class="hint">Address: 48 (Range: 0-360°)</span>
+                                    <span class="error-hint" id="cfgMaxPositionError"></span>
+                                </div>
+                                <div class="config-item">
+                                    <label for="cfgMinPosition">Min Position Limit (degrees)</label>
+                                    <input type="number" id="cfgMinPosition" step="0.088" min="0" max="360" disabled placeholder="Loading...">
+                                    <span class="hint">Address: 52 (Range: 0-360°)</span>
+                                    <span class="error-hint" id="cfgMinPositionError"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="config-section">
+                            <h3>Safety & Error Handling</h3>
+                            <div class="config-grid">
+                                <div class="config-item">
+                                    <label for="cfgShutdown">Shutdown Error Triggers</label>
+                                    <select id="cfgShutdown" disabled multiple size="6" style="height: auto;">
+                                        <option value="1">Input Voltage Error</option>
+                                        <option value="4">Overheating Error</option>
+                                        <option value="8">Motor Encoder Error</option>
+                                        <option value="16">Electrical Shock Error</option>
+                                        <option value="32">Overload Error</option>
+                                    </select>
+                                    <span class="hint">Address: 63 (Multi-select with Ctrl/Cmd)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="text-align: center;">
+                            <button id="saveConfigBtn" class="save-button" disabled>Save Configuration</button>
+                        </div>
+                    </div>
+
+                    <!-- Graphs Page -->
+                    <div id="graphsPage" class="page-content" style="display: none;">
+                        <h2>Real-time Motor Graphs</h2>
+                        <p style="color: #6c757d; margin-bottom: 20px;">Monitor motor parameters in real-time. Select parameters to visualize.</p>
+
+                        <div id="graphWarning" class="error-message" style="display: none; margin-bottom: 20px;">
+                            Please connect to motors and select a motor to view graphs.
+                        </div>
+
+                        <!-- Graph Controls -->
+                        <div id="graphControls" style="background-color: #f8f9fa; padding: 15px; border-radius: 6px; margin-bottom: 20px;">
+                            <h3 style="margin-bottom: 15px; color: #495057;">Graph Controls</h3>
+                            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                                <button id="btnRecord" style="padding: 8px 20px; background-color: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: 600;">
+                                    Record
+                                </button>
+                                <button id="btnStop" style="padding: 8px 20px; background-color: #dc3545; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: 600;" disabled>
+                                    Stop
+                                </button>
+                                <button id="btnClearGraph" style="padding: 8px 20px; background-color: #ffc107; color: #000; border: none; border-radius: 4px; cursor: pointer; font-weight: 600;">
+                                    Clear All
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Position Graph (Degrees) -->
+                        <div style="margin-bottom: 30px;">
+                            <h4 style="color: #dc3545; margin-bottom: 10px;">Position (degrees)</h4>
+                            <div style="background-color: #000; border: 2px solid #333; border-radius: 6px; padding: 20px;">
+                                <canvas id="positionGraph" class="graph-canvas"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Position Graph (Raw) -->
+                        <div style="margin-bottom: 30px;">
+                            <h4 style="color: #e74c3c; margin-bottom: 10px;">Position (raw pulse value)</h4>
+                            <div style="background-color: #000; border: 2px solid #333; border-radius: 6px; padding: 20px;">
+                                <canvas id="positionRawGraph" class="graph-canvas"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Velocity Graph -->
+                        <div style="margin-bottom: 30px;">
+                            <h4 style="color: #28a745; margin-bottom: 10px;">Velocity (rev/min)</h4>
+                            <div style="background-color: #000; border: 2px solid #333; border-radius: 6px; padding: 20px;">
+                                <canvas id="velocityGraph" class="graph-canvas"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Current Graph -->
+                        <div style="margin-bottom: 30px;">
+                            <h4 style="color: #007bff; margin-bottom: 10px;">Current (mA)</h4>
+                            <div style="background-color: #000; border: 2px solid #333; border-radius: 6px; padding: 20px;">
+                                <canvas id="currentGraph" class="graph-canvas"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- PWM Graph -->
+                        <div style="margin-bottom: 30px;">
+                            <h4 style="color: #ff6b6b; margin-bottom: 10px;">PWM (%)</h4>
+                            <div style="background-color: #000; border: 2px solid #333; border-radius: 6px; padding: 20px;">
+                                <canvas id="pwmGraph" class="graph-canvas"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Voltage Graph -->
+                        <div style="margin-bottom: 30px;">
+                            <h4 style="color: #9b59b6; margin-bottom: 10px;">Input Voltage (V)</h4>
+                            <div style="background-color: #000; border: 2px solid #333; border-radius: 6px; padding: 20px;">
+                                <canvas id="voltageGraph" class="graph-canvas"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Temperature Graph -->
+                        <div style="margin-bottom: 30px;">
+                            <h4 style="color: #f39c12; margin-bottom: 10px;">Temperature (°C)</h4>
+                            <div style="background-color: #000; border: 2px solid #333; border-radius: 6px; padding: 20px;">
+                                <canvas id="temperatureGraph" class="graph-canvas"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmModal" class="modal-overlay">
+        <div class="modal">
+            <h2>Confirm Configuration Changes</h2>
+            <p>The following parameters will be modified:</p>
+            <div id="changesList" class="changes-list"></div>
+            <div class="modal-buttons">
+                <button id="btnApprove" class="btn-approve">Approve</button>
+                <button id="btnReject" class="btn-reject">Reject</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let isConnected = false;
+
+        const btnConnect = document.getElementById('btnConnect');
+        const btnDisconnect = document.getElementById('btnDisconnect');
+        const motorSelect = document.getElementById('motorSelect');
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const motorTableBody = document.getElementById('motorTableBody');
+        const motorTitle = document.getElementById('motorTitle');
+        const errorMessage = document.getElementById('errorMessage');
+
+        // Connect button handler
+        btnConnect.addEventListener('click', async () => {
+            try {
+                const response = await fetch('/api/connect', { method: 'POST' });
+                const data = await response.json();
+
+                if (response.ok) {
+                    isConnected = true;
+                    updateConnectionUI(true);
+                    showError('');
+
+                    // Refresh configuration page if it's open
+                    if (editConfigPage.style.display !== 'none') {
+                        loadConfigurationValues();
+                    }
+
+                    // Update graph visibility if on graphs page
+                    if (graphsPage.style.display !== 'none' && graphCanvas) {
+                        updateGraphVisibility();
+                    }
+                } else {
+                    showError(data.detail || 'Connection failed');
+                }
+            } catch (error) {
+                showError('Failed to connect: ' + error.message);
+            }
+        });
+
+        // Disconnect button handler
+        btnDisconnect.addEventListener('click', async () => {
+            try {
+                // Close WebSocket
+                if (ws) {
+                    ws.close();
+                    ws = null;
+                }
+
+                // Disconnect from server
+                const response = await fetch('/api/disconnect', { method: 'POST' });
+                const data = await response.json();
+
+                isConnected = false;
+                updateConnectionUI(false);
+                clearTable();
+                showError('');
+
+                // Disable configuration fields if on that page
+                if (editConfigPage.style.display !== 'none') {
+                    loadConfigurationValues();
+                }
+
+                // Update graph visibility if on graphs page
+                if (graphsPage.style.display !== 'none' && positionCanvas) {
+                    updateGraphVisibility();
+                }
+            } catch (error) {
+                showError('Failed to disconnect: ' + error.message);
+            }
+        });
+
+        // Motor selection handler
+        motorSelect.addEventListener('change', (e) => {
+            const motorId = e.target.value;
+
+            if (motorId && isConnected) {
+                connectWebSocket(motorId);
+
+                // If on edit config page, reload the configuration
+                if (editConfigPage.style.display !== 'none') {
+                    loadConfigurationValues();
+                }
+
+                // Update graph visibility if on graphs page
+                if (graphsPage.style.display !== 'none' && positionCanvas) {
+                    updateGraphVisibility();
+                }
+            } else if (ws) {
+                ws.close();
+                ws = null;
+                clearTable();
+
+                // Update graph visibility if on graphs page
+                if (graphsPage.style.display !== 'none' && positionCanvas) {
+                    updateGraphVisibility();
+                }
+            }
+        });
+
+        // WebSocket connection
+        function connectWebSocket(motorId) {
+            // Close existing connection
+            if (ws) {
+                ws.close();
+            }
+
+            // Create new WebSocket connection
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws/motor/${motorId}`;
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = () => {
+                console.log('WebSocket connected');
+                showError('');
+            };
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+
+                if (data.error) {
+                    showError(data.error);
+                    clearTable();
+                } else {
+                    updateTable(data);
+                    // Add data to graph if on graphs page
+                    if (data.data) {
+                        const dataMap = {};
+                        data.data.forEach(row => {
+                            dataMap[row.item] = {
+                                actual: row.actual,
+                                decimal: row.decimal
+                            };
+                        });
+                        addGraphDataPoint(dataMap);
+                    }
+                }
+            };
+
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+                showError('WebSocket connection error');
+            };
+
+            ws.onclose = () => {
+                console.log('WebSocket closed');
+                ws = null;
+            };
+        }
+
+        // Update table with motor data
+        function updateTable(motorData) {
+            if (!motorData.data || motorData.data.length === 0) {
+                clearTable();
+                return;
+            }
+
+            motorTitle.textContent = `${motorData.motor_name} (ID: ${motorData.motor_id}) - Parameters`;
+
+            const html = motorData.data.map(row => `
+                <tr>
+                    <td>${row.address}</td>
+                    <td><strong>${row.item}</strong></td>
+                    <td>${row.decimal}</td>
+                    <td>${row.hex}</td>
+                    <td>${row.actual}</td>
+                </tr>
+            `).join('');
+
+            motorTableBody.innerHTML = html;
+        }
+
+        // Clear table
+        function clearTable() {
+            motorTableBody.innerHTML = '<tr><td colspan="5" class="no-data">Select a motor to view parameters</td></tr>';
+            motorTitle.textContent = 'Motor Parameters';
+        }
+
+        // Update connection UI
+        function updateConnectionUI(connected) {
+            const sidebar = document.querySelector('.sidebar');
+
+            if (connected) {
+                sidebar.classList.add('connected');
+                statusText.textContent = 'Connected';
+                btnConnect.disabled = true;
+                btnDisconnect.disabled = false;
+                motorSelect.disabled = false;
+            } else {
+                sidebar.classList.remove('connected');
+                statusText.textContent = 'Disconnected';
+                btnConnect.disabled = false;
+                btnDisconnect.disabled = true;
+                motorSelect.disabled = true;
+                motorSelect.value = '';
+            }
+        }
+
+        // Show error message
+        function showError(message) {
+            if (message) {
+                errorMessage.textContent = message;
+                errorMessage.classList.add('show');
+            } else {
+                errorMessage.textContent = '';
+                errorMessage.classList.remove('show');
+            }
+        }
+
+        // Sidebar navigation
+        const sidebarItems = document.querySelectorAll('.sidebar-item');
+        const homePage = document.getElementById('homePage');
+        const editConfigPage = document.getElementById('editConfigPage');
+        const graphsPage = document.getElementById('graphsPage');
+
+        sidebarItems.forEach(item => {
+            item.addEventListener('click', () => {
+                // Remove active class from all items
+                sidebarItems.forEach(i => i.classList.remove('active'));
+
+                // Add active class to clicked item
+                item.classList.add('active');
+
+                // Get page name
+                const page = item.getAttribute('data-page');
+
+                // Handle page switching
+                if (page === 'home') {
+                    homePage.style.display = 'block';
+                    editConfigPage.style.display = 'none';
+                    graphsPage.style.display = 'none';
+                } else if (page === 'edit-config') {
+                    homePage.style.display = 'none';
+                    editConfigPage.style.display = 'block';
+                    graphsPage.style.display = 'none';
+                    // Always call loadConfigurationValues - it handles enabling/disabling fields
+                    loadConfigurationValues();
+                } else if (page === 'graphs') {
+                    homePage.style.display = 'none';
+                    editConfigPage.style.display = 'none';
+                    graphsPage.style.display = 'block';
+                    if (!positionCanvas) {
+                        initializeGraph();
+                    } else {
+                        updateGraphVisibility();
+                    }
+                }
+            });
+        });
+
+        // Configuration tracking
+        let currentConfig = {};
+        let originalConfig = {};
+        let validationSetup = false;
+
+        const configFields = {
+            'cfgBaudRate': {
+                address: 8, name: 'Baud Rate', size: 1, converter: null,
+                validate: (v) => [0, 1, 2, 3, 4, 5, 6, 7].includes(parseInt(v))
+            },
+            'cfgReturnDelay': {
+                address: 9, name: 'Return Delay Time', size: 1, converter: v => Math.round(v / 2),
+                validate: (v) => v >= 0 && v <= 508 && v % 2 === 0
+            },
+            'cfgDriveMode': {
+                address: 10, name: 'Drive Mode', size: 1, converter: null,
+                validate: (v) => [0, 1, 4, 5].includes(parseInt(v))
+            },
+            'cfgOperatingMode': {
+                address: 11, name: 'Operating Mode', size: 1, converter: null,
+                validate: (v) => [0, 1, 3, 4, 5, 16].includes(parseInt(v))
+            },
+            'cfgSecondaryID': {
+                address: 12, name: 'Secondary ID', size: 1, converter: null,
+                validate: (v) => v >= 0 && v <= 255
+            },
+            'cfgHomingOffset': {
+                address: 20, name: 'Homing Offset', size: 4, converter: v => Math.round(v / 0.088),
+                validate: (v) => v >= -22435.52 && v <= 22435.52 // -255 to 255 rev in degrees
+            },
+            'cfgMovingThreshold': {
+                address: 24, name: 'Moving Threshold', size: 4, converter: v => Math.round(v / 0.229),
+                validate: (v) => v >= 0 && v <= 234.27
+            },
+            'cfgTempLimit': {
+                address: 31, name: 'Temperature Limit', size: 1, converter: null,
+                validate: (v) => v >= 0 && v <= 100
+            },
+            'cfgVelocityIGain': {
+                address: 76, name: 'Velocity I Gain', size: 2, converter: null,
+                validate: (v) => v >= 0 && v <= 16383
+            },
+            'cfgVelocityPGain': {
+                address: 78, name: 'Velocity P Gain', size: 2, converter: null,
+                validate: (v) => v >= 0 && v <= 16383
+            },
+            'cfgPositionDGain': {
+                address: 80, name: 'Position D Gain', size: 2, converter: null,
+                validate: (v) => v >= 0 && v <= 16383
+            },
+            'cfgPositionIGain': {
+                address: 82, name: 'Position I Gain', size: 2, converter: null,
+                validate: (v) => v >= 0 && v <= 16383
+            },
+            'cfgPositionPGain': {
+                address: 84, name: 'Position P Gain', size: 2, converter: null,
+                validate: (v) => v >= 0 && v <= 16383
+            },
+            'cfgFeedforward2ndGain': {
+                address: 88, name: 'Feedforward 2nd Gain', size: 2, converter: null,
+                validate: (v) => v >= 0 && v <= 16383
+            },
+            'cfgFeedforward1stGain': {
+                address: 90, name: 'Feedforward 1st Gain', size: 2, converter: null,
+                validate: (v) => v >= 0 && v <= 16383
+            },
+            'cfgMaxVoltage': {
+                address: 32, name: 'Max Voltage Limit', size: 2, converter: v => Math.round(v * 10),
+                validate: (v) => v >= 5.0 && v <= 16.0
+            },
+            'cfgMinVoltage': {
+                address: 34, name: 'Min Voltage Limit', size: 2, converter: v => Math.round(v * 10),
+                validate: (v) => v >= 5.0 && v <= 16.0
+            },
+            'cfgPWMLimit': {
+                address: 36, name: 'PWM Limit', size: 2, converter: v => Math.round((v / 100) * 885),
+                validate: (v) => v >= 0 && v <= 100
+            },
+            'cfgCurrentLimit': {
+                address: 38, name: 'Current Limit', size: 2, converter: v => Math.round(v / 2.69),
+                validate: (v) => v >= 0 && v <= 5221.29 // 1941 * 2.69 = 5221.29
+            },
+            'cfgAccelerationLimit': {
+                address: 40, name: 'Acceleration Limit', size: 4, converter: null,
+                validate: (v) => v >= 0 && v <= 32767
+            },
+            'cfgVelocityLimit': {
+                address: 44, name: 'Velocity Limit', size: 4, converter: v => Math.round(v / 0.229),
+                validate: (v) => v >= 0 && v <= 234.27
+            },
+            'cfgMaxPosition': {
+                address: 48, name: 'Max Position Limit', size: 4, converter: v => Math.round(v / 0.088),
+                validate: (v) => v >= 0 && v <= 360.36
+            },
+            'cfgMinPosition': {
+                address: 52, name: 'Min Position Limit', size: 4, converter: v => Math.round(v / 0.088),
+                validate: (v) => v >= 0 && v <= 360.36
+            },
+            'cfgShutdown': {
+                address: 63, name: 'Shutdown', size: 1, converter: null,
+                validate: (v) => v >= 0 && v <= 63 // Bitmask 0-63
+            }
+        };
+
+        // Load current configuration values
+        async function loadConfigurationValues() {
+            const selectedMotor = motorSelect.value;
+            const configWarning = document.getElementById('configWarning');
+
+            // Always enable/disable fields based on connection and motor selection
+            const fieldsEnabled = isConnected && selectedMotor;
+
+            // Show/hide warning message
+            if (!fieldsEnabled) {
+                configWarning.style.display = 'block';
+            } else {
+                configWarning.style.display = 'none';
+            }
+
+            Object.keys(configFields).forEach(fieldId => {
+                const field = document.getElementById(fieldId);
+                if (field) {
+                    field.disabled = !fieldsEnabled;
+                    if (!fieldsEnabled) {
+                        field.placeholder = 'Connect to motor first';
+                        field.value = '';
+                    }
+                }
+            });
+            document.getElementById('saveConfigBtn').disabled = !fieldsEnabled;
+
+            if (!selectedMotor || !isConnected) {
+                return;
+            }
+
+            // Get current motor data via WebSocket or fetch
+            // For now, we'll fetch the latest data
+            try {
+                const response = await fetch(`/api/motor/${selectedMotor}/config`);
+                if (response.ok) {
+                    const data = await response.json();
+                    populateConfigFields(data);
+                }
+            } catch (error) {
+                console.error('Failed to load configuration:', error);
+                showError('Failed to load motor configuration');
+            }
+        }
+
+        function populateConfigFields(data) {
+            originalConfig = {};
+
+            data.forEach(item => {
+                // Find matching field
+                for (const [fieldId, config] of Object.entries(configFields)) {
+                    if (config.address === item.address) {
+                        const field = document.getElementById(fieldId);
+                        if (!field) continue;
+
+                        let value = item.decimal;
+                        let displayValue = value;
+
+                        // Convert to display format based on field type
+                        if (fieldId === 'cfgReturnDelay') {
+                            displayValue = value * 2;
+                        } else if (fieldId === 'cfgHomingOffset') {
+                            // Handle signed 4-byte value
+                            if (value > 2147483648) value = value - 4294967296;
+                            displayValue = parseFloat((value * 0.088).toFixed(3));
+                        } else if (fieldId === 'cfgMovingThreshold') {
+                            displayValue = parseFloat((value * 0.229).toFixed(2));
+                        } else if (fieldId === 'cfgMaxVoltage' || fieldId === 'cfgMinVoltage') {
+                            displayValue = parseFloat((value / 10).toFixed(1));
+                        } else if (fieldId === 'cfgPWMLimit') {
+                            // PWM: 885 raw = 100%, so use exact calculation
+                            displayValue = parseFloat(((value / 885) * 100).toFixed(2));
+                        } else if (fieldId === 'cfgCurrentLimit') {
+                            displayValue = parseFloat((value * 2.69).toFixed(2));
+                        } else if (fieldId === 'cfgVelocityLimit') {
+                            displayValue = parseFloat((value * 0.229).toFixed(2));
+                        } else if (fieldId === 'cfgMaxPosition' || fieldId === 'cfgMinPosition') {
+                            displayValue = parseFloat((value * 0.088).toFixed(3));
+                        } else if (fieldId === 'cfgShutdown') {
+                            // Handle shutdown as multi-select bitmask
+                            const shutdownField = field;
+                            Array.from(shutdownField.options).forEach(option => {
+                                const bitValue = parseInt(option.value);
+                                option.selected = (value & bitValue) !== 0;
+                            });
+                            displayValue = value;
+                        } else {
+                            // Default: no conversion needed (Baud Rate, Operating Mode, Drive Mode, etc.)
+                            displayValue = value;
+                        }
+
+                        // Set placeholder and value (skip for multi-select)
+                        if (fieldId !== 'cfgShutdown') {
+                            field.placeholder = `Current: ${displayValue}`;
+                            field.value = displayValue;
+                        }
+
+                        originalConfig[fieldId] = displayValue;
+                        currentConfig[fieldId] = displayValue;
+
+                        // Update actual gain displays when loading
+                        if (fieldId === 'cfgPositionPGain') {
+                            updatePositionPGainActual(displayValue);
+                        } else if (fieldId === 'cfgPositionIGain') {
+                            updatePositionIGainActual(displayValue);
+                        } else if (fieldId === 'cfgPositionDGain') {
+                            updatePositionDGainActual(displayValue);
+                        } else if (fieldId === 'cfgVelocityPGain') {
+                            updateVelocityPGainActual(displayValue);
+                        } else if (fieldId === 'cfgVelocityIGain') {
+                            updateVelocityIGainActual(displayValue);
+                        }
+
+                        console.log(`Loaded ${config.name} (${fieldId}): raw=${item.decimal}, display=${displayValue}`);
+                    }
+                }
+            });
+
+            // Add validation listeners (only once)
+            if (!validationSetup) {
+                setupValidation();
+                validationSetup = true;
+            }
+        }
+
+        function setupValidation() {
+            Object.keys(configFields).forEach(fieldId => {
+                const field = document.getElementById(fieldId);
+                const errorHint = document.getElementById(fieldId + 'Error');
+
+                if (!field || field.tagName === 'SELECT') return;
+
+                field.addEventListener('input', () => {
+                    validateField(fieldId);
+
+                    // Update actual gain values on input
+                    if (fieldId === 'cfgPositionPGain') {
+                        updatePositionPGainActual(field.value);
+                    } else if (fieldId === 'cfgPositionIGain') {
+                        updatePositionIGainActual(field.value);
+                    } else if (fieldId === 'cfgPositionDGain') {
+                        updatePositionDGainActual(field.value);
+                    } else if (fieldId === 'cfgVelocityPGain') {
+                        updateVelocityPGainActual(field.value);
+                    } else if (fieldId === 'cfgVelocityIGain') {
+                        updateVelocityIGainActual(field.value);
+                    }
+                });
+
+                field.addEventListener('blur', () => {
+                    validateField(fieldId);
+                });
+            });
+        }
+
+        function updatePositionPGainActual(value) {
+            const actualGainElement = document.getElementById('cfgPositionPGainActual');
+            if (actualGainElement && value) {
+                const actualGain = (parseFloat(value) / 128).toFixed(4);
+                actualGainElement.textContent = `(Actual Kp: ${actualGain})`;
+            } else if (actualGainElement) {
+                actualGainElement.textContent = '';
+            }
+        }
+
+        function updatePositionIGainActual(value) {
+            const actualGainElement = document.getElementById('cfgPositionIGainActual');
+            if (actualGainElement && value) {
+                const actualGain = (parseFloat(value) / 65536).toFixed(6);
+                actualGainElement.textContent = `(Actual Ki: ${actualGain})`;
+            } else if (actualGainElement) {
+                actualGainElement.textContent = '';
+            }
+        }
+
+        function updatePositionDGainActual(value) {
+            const actualGainElement = document.getElementById('cfgPositionDGainActual');
+            if (actualGainElement && value) {
+                const actualGain = (parseFloat(value) / 16).toFixed(4);
+                actualGainElement.textContent = `(Actual Kd: ${actualGain})`;
+            } else if (actualGainElement) {
+                actualGainElement.textContent = '';
+            }
+        }
+
+        function updateVelocityPGainActual(value) {
+            const actualGainElement = document.getElementById('cfgVelocityPGainActual');
+            if (actualGainElement && value) {
+                const actualGain = (parseFloat(value) / 65536).toFixed(6);
+                actualGainElement.textContent = `(Actual Kp: ${actualGain})`;
+            } else if (actualGainElement) {
+                actualGainElement.textContent = '';
+            }
+        }
+
+        function updateVelocityIGainActual(value) {
+            const actualGainElement = document.getElementById('cfgVelocityIGainActual');
+            if (actualGainElement && value) {
+                const actualGain = (parseFloat(value) / 65536).toFixed(6);
+                actualGainElement.textContent = `(Actual Ki: ${actualGain})`;
+            } else if (actualGainElement) {
+                actualGainElement.textContent = '';
+            }
+        }
+
+        function validateField(fieldId) {
+            const field = document.getElementById(fieldId);
+            const errorHint = document.getElementById(fieldId + 'Error');
+            const config = configFields[fieldId];
+
+            if (!field || !config.validate) return true;
+
+            const value = parseFloat(field.value);
+
+            if (isNaN(value) || !config.validate(value)) {
+                field.classList.add('invalid');
+                if (errorHint) {
+                    errorHint.textContent = 'Invalid value';
+                    errorHint.classList.add('show');
+                }
+                return false;
+            } else {
+                field.classList.remove('invalid');
+                if (errorHint) {
+                    errorHint.textContent = '';
+                    errorHint.classList.remove('show');
+                }
+                return true;
+            }
+        }
+
+        function validateAllFields() {
+            let allValid = true;
+            Object.keys(configFields).forEach(fieldId => {
+                const field = document.getElementById(fieldId);
+                if (field && field.tagName !== 'SELECT' && field.value) {
+                    if (!validateField(fieldId)) {
+                        allValid = false;
+                    }
+                }
+            });
+            return allValid;
+        }
+
+        // Save configuration button
+        document.getElementById('saveConfigBtn').addEventListener('click', () => {
+            // Validate all fields first
+            if (!validateAllFields()) {
+                showError('Please fix invalid values before saving');
+                return;
+            }
+
+            const changes = [];
+
+            Object.keys(configFields).forEach(fieldId => {
+                const field = document.getElementById(fieldId);
+                let newValue, oldValue;
+
+                if (fieldId === 'cfgShutdown') {
+                    // Handle multi-select: calculate bitmask
+                    const selected = Array.from(field.selectedOptions);
+                    newValue = selected.reduce((sum, opt) => sum | parseInt(opt.value), 0);
+                    oldValue = originalConfig[fieldId];
+                } else {
+                    newValue = field.value;
+                    oldValue = originalConfig[fieldId];
+                }
+
+                if (newValue != oldValue) {
+                    changes.push({
+                        fieldId: fieldId,
+                        name: configFields[fieldId].name,
+                        oldValue: oldValue,
+                        newValue: newValue,
+                        address: configFields[fieldId].address
+                    });
+                }
+            });
+
+            if (changes.length === 0) {
+                showError('No changes detected');
+                return;
+            }
+
+            // Additional cross-field validation
+            const minVoltage = parseFloat(document.getElementById('cfgMinVoltage').value);
+            const maxVoltage = parseFloat(document.getElementById('cfgMaxVoltage').value);
+            const minPosition = parseFloat(document.getElementById('cfgMinPosition').value);
+            const maxPosition = parseFloat(document.getElementById('cfgMaxPosition').value);
+
+            if (minVoltage >= maxVoltage) {
+                showError('Min Voltage must be less than Max Voltage');
+                return;
+            }
+
+            if (minPosition >= maxPosition) {
+                showError('Min Position must be less than Max Position');
+                return;
+            }
+
+            showError('');
+            // Show confirmation modal
+            showConfirmationModal(changes);
+        });
+
+        // Modal controls
+        const confirmModal = document.getElementById('confirmModal');
+        const changesList = document.getElementById('changesList');
+        const btnApprove = document.getElementById('btnApprove');
+        const btnReject = document.getElementById('btnReject');
+        let pendingChanges = [];
+
+        function showConfirmationModal(changes) {
+            pendingChanges = changes;
+
+            // Build changes list HTML
+            const html = changes.map(change => `
+                <div class="change-item">
+                    <div class="param-name">${change.name}</div>
+                    <div class="value-change">
+                        <span class="old-value">${change.oldValue}</span>
+                        <span> → </span>
+                        <span class="new-value">${change.newValue}</span>
+                    </div>
+                </div>
+            `).join('');
+
+            changesList.innerHTML = html;
+            confirmModal.classList.add('show');
+        }
+
+        btnApprove.addEventListener('click', async () => {
+            // Send changes to server
+            const selectedMotor = motorSelect.value;
+
+            try {
+                const updates = pendingChanges.map(change => ({
+                    address: change.address,
+                    value: configFields[change.fieldId].converter
+                        ? configFields[change.fieldId].converter(parseFloat(change.newValue))
+                        : parseInt(change.newValue),
+                    size: configFields[change.fieldId].size
+                }));
+
+                const response = await fetch(`/api/motor/${selectedMotor}/config`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ updates })
+                });
+
+                if (response.ok) {
+                    showError('');
+                    alert('Configuration saved successfully!');
+                    originalConfig = { ...currentConfig };
+                    confirmModal.classList.remove('show');
+                } else {
+                    const data = await response.json();
+                    showError(data.detail || 'Failed to save configuration');
+                }
+            } catch (error) {
+                showError('Failed to save configuration: ' + error.message);
+            }
+        });
+
+        btnReject.addEventListener('click', () => {
+            // Close modal without saving
+            confirmModal.classList.remove('show');
+            pendingChanges = [];
+        });
+
+        // Close modal on overlay click
+        confirmModal.addEventListener('click', (e) => {
+            if (e.target === confirmModal) {
+                confirmModal.classList.remove('show');
+                pendingChanges = [];
+            }
+        });
+
+        // Graph Implementation
+        let positionCanvas, positionCtx;
+        let positionRawCanvas, positionRawCtx;
+        let velocityCanvas, velocityCtx;
+        let currentCanvas, currentCtx;
+        let pwmCanvas, pwmCtx;
+        let voltageCanvas, voltageCtx;
+        let temperatureCanvas, temperatureCtx;
+        let graphData = {
+            position: [],
+            positionRaw: [],
+            velocity: [],
+            current: [],
+            pwm: [],
+            voltage: [],
+            temperature: [],
+            timestamps: []
+        };
+        let maxDataPoints = 200;
+        let isRecording = false;
+
+        function setupCanvasDimensions() {
+            const canvases = [
+                positionCanvas, positionRawCanvas, velocityCanvas,
+                currentCanvas, pwmCanvas, voltageCanvas, temperatureCanvas
+            ];
+
+            canvases.forEach(canvas => {
+                if (canvas) {
+                    // Get the display size
+                    const rect = canvas.getBoundingClientRect();
+                    // Set the actual canvas size (accounting for device pixel ratio for crisp rendering)
+                    const dpr = window.devicePixelRatio || 1;
+                    canvas.width = rect.width * dpr;
+                    canvas.height = 300 * dpr; // Fixed height of 300px
+                    // Scale the context to match device pixel ratio
+                    const ctx = canvas.getContext('2d');
+                    ctx.scale(dpr, dpr);
+                    // Set CSS size back to logical pixels
+                    canvas.style.width = rect.width + 'px';
+                    canvas.style.height = '300px';
+                }
+            });
+        }
+
+        function initializeGraph() {
+            positionCanvas = document.getElementById('positionGraph');
+            positionCtx = positionCanvas.getContext('2d');
+            positionRawCanvas = document.getElementById('positionRawGraph');
+            positionRawCtx = positionRawCanvas.getContext('2d');
+            velocityCanvas = document.getElementById('velocityGraph');
+            velocityCtx = velocityCanvas.getContext('2d');
+            currentCanvas = document.getElementById('currentGraph');
+            currentCtx = currentCanvas.getContext('2d');
+            pwmCanvas = document.getElementById('pwmGraph');
+            pwmCtx = pwmCanvas.getContext('2d');
+            voltageCanvas = document.getElementById('voltageGraph');
+            voltageCtx = voltageCanvas.getContext('2d');
+            temperatureCanvas = document.getElementById('temperatureGraph');
+            temperatureCtx = temperatureCanvas.getContext('2d');
+
+            // Set canvas dimensions responsively
+            setupCanvasDimensions();
+
+            // Handle window resize
+            window.addEventListener('resize', () => {
+                setupCanvasDimensions();
+                drawAllGraphs();
+            });
+
+            // Check if connected and motor selected
+            updateGraphVisibility();
+
+            // Record button
+            document.getElementById('btnRecord').addEventListener('click', () => {
+                isRecording = true;
+                document.getElementById('btnRecord').disabled = true;
+                document.getElementById('btnStop').disabled = false;
+            });
+
+            // Stop button
+            document.getElementById('btnStop').addEventListener('click', () => {
+                isRecording = false;
+                document.getElementById('btnRecord').disabled = false;
+                document.getElementById('btnStop').disabled = true;
+            });
+
+            // Clear graph button
+            document.getElementById('btnClearGraph').addEventListener('click', () => {
+                graphData.position = [];
+                graphData.positionRaw = [];
+                graphData.velocity = [];
+                graphData.current = [];
+                graphData.pwm = [];
+                graphData.voltage = [];
+                graphData.temperature = [];
+                graphData.timestamps = [];
+                drawAllGraphs();
+            });
+
+            // Start with empty graphs
+            drawAllGraphs();
+        }
+
+        function updateGraphVisibility() {
+            const graphWarning = document.getElementById('graphWarning');
+            const graphControls = document.getElementById('graphControls');
+
+            if (!isConnected || !motorSelect.value) {
+                graphWarning.style.display = 'block';
+                graphControls.style.display = 'none';
+                // Stop recording if started
+                if (isRecording) {
+                    isRecording = false;
+                    document.getElementById('btnRecord').disabled = false;
+                    document.getElementById('btnStop').disabled = true;
+                }
+            } else {
+                graphWarning.style.display = 'none';
+                graphControls.style.display = 'block';
+            }
+        }
+
+        function addGraphDataPoint(data) {
+            if (graphsPage.style.display !== 'block') return;
+            if (!isRecording) return; // Only record when recording is active
+
+            const now = Date.now();
+            graphData.timestamps.push(now);
+
+            // Extract numeric values from formatted strings (e.g., "123.45 [°]" -> 123.45)
+            const extractValue = (str) => {
+                if (!str) return 0;
+                const match = String(str).match(/-?\d+\.?\d*/);
+                return match ? parseFloat(match[0]) : 0;
+            };
+
+            const extractRaw = (item) => {
+                return data[item] ? (data[item].decimal || 0) : 0;
+            };
+
+            const extractActual = (item) => {
+                return data[item] ? extractValue(data[item].actual) : 0;
+            };
+
+            graphData.position.push(extractActual('Present Position'));
+            graphData.positionRaw.push(extractRaw('Present Position'));
+            graphData.velocity.push(extractActual('Present Velocity'));
+            graphData.current.push(extractActual('Present Current'));
+            graphData.pwm.push(extractActual('Present PWM'));
+            graphData.voltage.push(extractActual('Present Input Voltage'));
+            graphData.temperature.push(extractActual('Present Temperature'));
+
+            // Keep only last N points
+            if (graphData.timestamps.length > maxDataPoints) {
+                graphData.timestamps.shift();
+                graphData.position.shift();
+                graphData.positionRaw.shift();
+                graphData.velocity.shift();
+                graphData.current.shift();
+                graphData.pwm.shift();
+                graphData.voltage.shift();
+                graphData.temperature.shift();
+            }
+
+            drawAllGraphs();
+        }
+
+        function drawAllGraphs() {
+            drawGraph(positionCanvas, positionCtx, graphData.position, '#dc3545', 'degrees', -180, 180);
+            drawGraph(positionRawCanvas, positionRawCtx, graphData.positionRaw, '#e74c3c', 'pulse', 0, 4095);
+            drawGraph(velocityCanvas, velocityCtx, graphData.velocity, '#28a745', 'rev/min', -80, 80);
+            drawGraph(currentCanvas, currentCtx, graphData.current, '#007bff', 'mA', -5500, 5500);
+            drawGraph(pwmCanvas, pwmCtx, graphData.pwm, '#ff6b6b', '%', -100, 100);
+            drawGraph(voltageCanvas, voltageCtx, graphData.voltage, '#9b59b6', 'V', 10, 15);
+            drawGraph(temperatureCanvas, temperatureCtx, graphData.temperature, '#f39c12', '°C', 0, 100);
+        }
+
+        function handleGraphHover(canvas, ctx, dataArray, color, unit, fixedMin, fixedMax, event) {
+            if (dataArray.length < 2) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = event.clientX - rect.left;
+            const mouseY = event.clientY - rect.top;
+
+            // Use CSS dimensions for drawing calculations
+            const width = parseFloat(canvas.style.width) || canvas.width;
+            const height = parseFloat(canvas.style.height) || canvas.height;
+            const padding = 60;
+            const graphWidth = width - 2 * padding;
+            const graphHeight = height - 2 * padding;
+
+            // Check if mouse is within graph area
+            if (mouseX < padding || mouseX > width - padding || mouseY < padding || mouseY > height - padding) {
+                return;
+            }
+
+            // Find nearest data point
+            const relativeX = mouseX - padding;
+            const dataIndex = Math.round((relativeX / graphWidth) * (dataArray.length - 1));
+
+            if (dataIndex < 0 || dataIndex >= dataArray.length) return;
+
+            const value = dataArray[dataIndex];
+
+            // Redraw the graph
+            drawGraph(canvas, ctx, dataArray, color, unit, fixedMin, fixedMax);
+
+            // Draw crosshair
+            const dataMin = fixedMin;
+            const dataMax = fixedMax;
+            const range = dataMax - dataMin;
+            const x = padding + (dataIndex / (dataArray.length - 1)) * graphWidth;
+            const clampedValue = Math.max(dataMin, Math.min(dataMax, value));
+            const normalized = (clampedValue - dataMin) / range;
+            const y = height - padding - normalized * graphHeight;
+
+            // Draw vertical line
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.moveTo(x, padding);
+            ctx.lineTo(x, height - padding);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Draw horizontal line
+            ctx.beginPath();
+            ctx.moveTo(padding, y);
+            ctx.lineTo(width - padding, y);
+            ctx.stroke();
+
+            // Draw point
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(x, y, 5, 0, 2 * Math.PI);
+            ctx.fill();
+
+            // Draw tooltip
+            const tooltipText = `${value.toFixed(2)} ${unit}`;
+            ctx.font = 'bold 14px monospace';
+            const textMetrics = ctx.measureText(tooltipText);
+            const tooltipWidth = textMetrics.width + 16;
+            const tooltipHeight = 24;
+
+            // Position tooltip to avoid edges
+            let tooltipX = x + 10;
+            let tooltipY = y - 30;
+
+            if (tooltipX + tooltipWidth > width - padding) {
+                tooltipX = x - tooltipWidth - 10;
+            }
+            if (tooltipY < padding) {
+                tooltipY = y + 30;
+            }
+
+            // Draw tooltip background
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+            ctx.fillRect(tooltipX, tooltipY, tooltipWidth, tooltipHeight);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(tooltipX, tooltipY, tooltipWidth, tooltipHeight);
+
+            // Draw tooltip text
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(tooltipText, tooltipX + 8, tooltipY + tooltipHeight / 2);
+        }
+
+        function drawGraph(canvas, ctx, dataArray, color, unit, fixedMin, fixedMax) {
+            // Use CSS dimensions for drawing calculations
+            const width = parseFloat(canvas.style.width) || canvas.width;
+            const height = parseFloat(canvas.style.height) || canvas.height;
+            const padding = 60;
+            const graphWidth = width - 2 * padding;
+            const graphHeight = height - 2 * padding;
+
+            // Clear canvas with black background
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, width, height);
+
+            // Setup hover tracking if not already done
+            if (!canvas.hasHoverListener) {
+                canvas.hasHoverListener = true;
+                canvas.addEventListener('mousemove', (e) => {
+                    handleGraphHover(canvas, ctx, dataArray, color, unit, fixedMin, fixedMax, e);
+                });
+                canvas.addEventListener('mouseleave', () => {
+                    drawGraph(canvas, ctx, dataArray, color, unit, fixedMin, fixedMax);
+                });
+            }
+
+            // Draw checkered grid
+            const gridSize = 25;
+            ctx.strokeStyle = '#333333';
+            ctx.lineWidth = 1;
+
+            // Vertical lines
+            for (let x = padding; x <= width - padding; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, padding);
+                ctx.lineTo(x, height - padding);
+                ctx.stroke();
+            }
+
+            // Horizontal lines
+            for (let y = padding; y <= height - padding; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(padding, y);
+                ctx.lineTo(width - padding, y);
+                ctx.stroke();
+            }
+
+            // Use fixed min/max for Y-axis
+            const dataMin = fixedMin;
+            const dataMax = fixedMax;
+            const range = dataMax - dataMin;
+
+            // Draw Y-axis labels
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '11px monospace';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+
+            const numYLabels = 5;
+            for (let i = 0; i <= numYLabels; i++) {
+                const value = dataMin + (range * i / numYLabels);
+                const y = height - padding - (i / numYLabels) * graphHeight;
+                ctx.fillText(value.toFixed(1), padding - 10, y);
+            }
+
+            // Draw Y-axis line
+            ctx.strokeStyle = '#666666';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(padding, padding);
+            ctx.lineTo(padding, height - padding);
+            ctx.stroke();
+
+            // Draw X-axis line
+            ctx.beginPath();
+            ctx.moveTo(padding, height - padding);
+            ctx.lineTo(width - padding, height - padding);
+            ctx.stroke();
+
+            if (dataArray.length < 2) return;
+
+            // Plot data line
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+
+            for (let i = 0; i < dataArray.length; i++) {
+                const x = padding + (i / (dataArray.length - 1)) * graphWidth;
+                // Clamp value to fixed range
+                const clampedValue = Math.max(dataMin, Math.min(dataMax, dataArray[i]));
+                const normalized = (clampedValue - dataMin) / range;
+                const y = height - padding - normalized * graphHeight;
+
+                if (i === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            ctx.stroke();
+        }
+
+        // Theme Toggle Functionality
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = document.getElementById('themeIcon');
+        const body = document.body;
+
+        // Check for saved theme preference or default to light mode
+        const currentTheme = localStorage.getItem('theme') || 'light';
+        if (currentTheme === 'dark') {
+            body.classList.add('dark-theme');
+            themeIcon.textContent = '☀️';
+        }
+
+        themeToggle.addEventListener('click', () => {
+            body.classList.toggle('dark-theme');
+
+            if (body.classList.contains('dark-theme')) {
+                themeIcon.textContent = '☀️';
+                localStorage.setItem('theme', 'dark');
+            } else {
+                themeIcon.textContent = '🌙';
+                localStorage.setItem('theme', 'light');
+            }
+
+            // Redraw graphs with new theme
+            if (positionCanvas) {
+                drawAllGraphs();
+            }
+        });
+    </script>
+</body>
+</html>
