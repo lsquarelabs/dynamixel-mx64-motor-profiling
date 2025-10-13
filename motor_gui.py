@@ -1,10 +1,9 @@
 """FastAPI-based Motor Profiling GUI with WebSocket support for high-frequency data streaming."""
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, Request, Body
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from fastapi import Request
 from typing import Optional, Dict, Any
 import asyncio
 import json
@@ -504,7 +503,7 @@ async def get_motor_config(motor_id: int):
 
 
 @app.post("/api/motor/{motor_id}/config")
-async def update_motor_config(motor_id: int, request: dict):
+async def update_motor_config(motor_id: int, payload: Dict[str, Any] = Body(...)):
     """Update EEPROM configuration for a specific motor."""
     global controller
 
@@ -512,7 +511,7 @@ async def update_motor_config(motor_id: int, request: dict):
         raise HTTPException(status_code=400, detail="Not connected to motors")
 
     try:
-        updates = request.get('updates', [])
+        updates = payload.get('updates', [])
 
         for update in updates:
             address = update['address']
@@ -545,6 +544,325 @@ async def update_motor_config(motor_id: int, request: dict):
     except HTTPException:
         raise
     except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/motor/{motor_id}/position")
+async def set_motor_position(motor_id: int, payload: Dict[str, Any] = Body(...)):
+    """Set goal position for a specific motor."""
+    global controller
+
+    if not controller or not controller.connected:
+        raise HTTPException(status_code=400, detail="Not connected to motors")
+
+    try:
+        position = payload.get('position')
+        if position is None:
+            raise HTTPException(status_code=400, detail="Position value required")
+
+        # Clamp position to valid range
+        position = max(0, min(4095, int(position)))
+
+        # First, check if torque is enabled
+        torque_enabled, result, error = controller.packetHandler.read1ByteTxRx(
+            controller.portHandler, motor_id, 64
+        )
+
+        if result == COMM_SUCCESS:
+            print(f"Motor {motor_id} torque status: {torque_enabled}")
+            if torque_enabled == 0:
+                print(f"Warning: Motor {motor_id} torque is disabled. Position commands may not work.")
+
+        # Check operating mode
+        operating_mode, result, error = controller.packetHandler.read1ByteTxRx(
+            controller.portHandler, motor_id, 11
+        )
+
+        if result == COMM_SUCCESS:
+            print(f"Motor {motor_id} operating mode: {operating_mode}")
+            if operating_mode not in [3, 4, 5]:  # Position control modes
+                print(f"Warning: Motor {motor_id} is not in position control mode (current: {operating_mode})")
+
+        # Write position to Goal Position register (address 116, 4 bytes)
+        print(f"Attempting to write position {position} to motor {motor_id} at address 116")
+        dxl_comm_result, dxl_error = controller.packetHandler.write4ByteTxRx(
+            controller.portHandler, motor_id, 116, position
+        )
+
+        if dxl_comm_result != COMM_SUCCESS:
+            error_msg = controller.packetHandler.getTxRxResult(dxl_comm_result)
+            print(f"Failed to set position - Comm error: {error_msg}")
+            raise HTTPException(status_code=500, detail=f"Communication failed: {error_msg}")
+
+        if dxl_error != 0:
+            error_msg = controller.packetHandler.getRxPacketError(dxl_error)
+            print(f"Failed to set position - Packet error: {error_msg}")
+            raise HTTPException(status_code=500, detail=f"Packet error: {error_msg}")
+
+        print(f"Successfully set motor {motor_id} position to {position}")
+
+        # Read back the goal position to verify
+        read_position, result, error = controller.packetHandler.read4ByteTxRx(
+            controller.portHandler, motor_id, 116
+        )
+        if result == COMM_SUCCESS:
+            print(f"Verified Goal Position: {read_position}")
+
+        return {"status": "success", "message": f"Position set to {position}", "position": position}
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Exception in set_motor_position: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/motor/{motor_id}/torque")
+async def set_motor_torque(motor_id: int, payload: Dict[str, Any] = Body(...)):
+    """Enable or disable torque for a specific motor."""
+    print(f"Torque endpoint called for motor {motor_id} with payload: {payload}")
+    global controller
+
+    if not controller or not controller.connected:
+        print("Error: Controller not connected")
+        raise HTTPException(status_code=400, detail="Not connected to motors")
+
+    try:
+        enable = payload.get('enable', True)
+        torque_value = 1 if enable else 0
+        print(f"Setting torque to {torque_value} (enable={enable})")
+
+        # Write torque enable register (address 64, 1 byte)
+        dxl_comm_result, dxl_error = controller.packetHandler.write1ByteTxRx(
+            controller.portHandler, motor_id, 64, torque_value
+        )
+
+        if dxl_comm_result != COMM_SUCCESS:
+            error_msg = controller.packetHandler.getTxRxResult(dxl_comm_result)
+            print(f"Failed to set torque - Comm error: {error_msg}")
+            raise HTTPException(status_code=500, detail=f"Communication failed: {error_msg}")
+
+        if dxl_error != 0:
+            error_msg = controller.packetHandler.getRxPacketError(dxl_error)
+            print(f"Failed to set torque - Packet error: {error_msg}")
+            raise HTTPException(status_code=500, detail=f"Packet error: {error_msg}")
+
+        status = "enabled" if enable else "disabled"
+        print(f"Successfully {status} torque for motor {motor_id}")
+        return {"status": "success", "message": f"Torque {status}", "enabled": enable}
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Exception in set_motor_torque: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/motor/{motor_id}/fast_mode")
+async def set_motor_fast_mode(motor_id: int, payload: Dict[str, Any] = Body(...)):
+    """Set motor to fast response mode (high velocity and acceleration)."""
+    print(f"Fast mode endpoint called for motor {motor_id} with payload: {payload}")
+    global controller
+
+    if not controller or not controller.connected:
+        print("Error: Controller not connected")
+        raise HTTPException(status_code=400, detail="Not connected to motors")
+
+    try:
+        enable = payload.get('enable', True)
+
+        if enable:
+            # Set Profile Velocity (address 112, 4 bytes)
+            # Max value: use high velocity for fast movement (e.g., 500-1000)
+            profile_velocity = 1000
+            dxl_comm_result, dxl_error = controller.packetHandler.write4ByteTxRx(
+                controller.portHandler, motor_id, 112, profile_velocity
+            )
+
+            if dxl_comm_result != COMM_SUCCESS or dxl_error != 0:
+                raise HTTPException(status_code=500, detail="Failed to set profile velocity")
+
+            # Set Profile Acceleration (address 108, 4 bytes)
+            # Max value: use high acceleration for fast response (e.g., 500-1000)
+            profile_acceleration = 1000
+            dxl_comm_result, dxl_error = controller.packetHandler.write4ByteTxRx(
+                controller.portHandler, motor_id, 108, profile_acceleration
+            )
+
+            if dxl_comm_result != COMM_SUCCESS or dxl_error != 0:
+                raise HTTPException(status_code=500, detail="Failed to set profile acceleration")
+
+            print(f"Motor {motor_id} set to fast mode: velocity={profile_velocity}, acceleration={profile_acceleration}")
+            return {
+                "status": "success",
+                "message": "Fast mode enabled",
+                "profile_velocity": profile_velocity,
+                "profile_acceleration": profile_acceleration
+            }
+        else:
+            # Set to slower, smoother mode
+            profile_velocity = 200
+            profile_acceleration = 100
+
+            dxl_comm_result, dxl_error = controller.packetHandler.write4ByteTxRx(
+                controller.portHandler, motor_id, 112, profile_velocity
+            )
+            if dxl_comm_result != COMM_SUCCESS or dxl_error != 0:
+                raise HTTPException(status_code=500, detail="Failed to set profile velocity")
+
+            dxl_comm_result, dxl_error = controller.packetHandler.write4ByteTxRx(
+                controller.portHandler, motor_id, 108, profile_acceleration
+            )
+            if dxl_comm_result != COMM_SUCCESS or dxl_error != 0:
+                raise HTTPException(status_code=500, detail="Failed to set profile acceleration")
+
+            print(f"Motor {motor_id} set to normal mode: velocity={profile_velocity}, acceleration={profile_acceleration}")
+            return {
+                "status": "success",
+                "message": "Normal mode enabled",
+                "profile_velocity": profile_velocity,
+                "profile_acceleration": profile_acceleration
+            }
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Exception in set_motor_fast_mode: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/motor/{motor_id}/operating_mode")
+async def set_motor_operating_mode(motor_id: int, payload: Dict[str, Any] = Body(...)):
+    """Set motor operating mode to position control."""
+    print(f"Operating mode endpoint called for motor {motor_id} with payload: {payload}")
+    global controller
+
+    if not controller or not controller.connected:
+        print("Error: Controller not connected")
+        raise HTTPException(status_code=400, detail="Not connected to motors")
+
+    try:
+        mode = payload.get('mode', 3)  # Default to position control (3)
+
+        # Valid modes:
+        # 0 = Current Control Mode
+        # 1 = Velocity Control Mode
+        # 3 = Position Control Mode (default)
+        # 4 = Extended Position Control Mode
+        # 5 = Current-based Position Control Mode
+        # 16 = PWM Control Mode
+
+        # Check if torque is enabled - must disable to change operating mode
+        torque_enabled, result, error = controller.packetHandler.read1ByteTxRx(
+            controller.portHandler, motor_id, 64
+        )
+
+        torque_was_enabled = False
+        if result == COMM_SUCCESS and torque_enabled == 1:
+            torque_was_enabled = True
+            print(f"Torque is enabled, disabling temporarily to change operating mode")
+            # Disable torque
+            dxl_comm_result, dxl_error = controller.packetHandler.write1ByteTxRx(
+                controller.portHandler, motor_id, 64, 0
+            )
+            if dxl_comm_result != COMM_SUCCESS or dxl_error != 0:
+                raise HTTPException(status_code=500, detail="Failed to disable torque")
+
+        # Write operating mode (address 11, 1 byte)
+        print(f"Setting operating mode to {mode}")
+        dxl_comm_result, dxl_error = controller.packetHandler.write1ByteTxRx(
+            controller.portHandler, motor_id, 11, mode
+        )
+
+        if dxl_comm_result != COMM_SUCCESS:
+            error_msg = controller.packetHandler.getTxRxResult(dxl_comm_result)
+            print(f"Failed to set operating mode - Comm error: {error_msg}")
+            raise HTTPException(status_code=500, detail=f"Communication failed: {error_msg}")
+
+        if dxl_error != 0:
+            error_msg = controller.packetHandler.getRxPacketError(dxl_error)
+            print(f"Failed to set operating mode - Packet error: {error_msg}")
+            raise HTTPException(status_code=500, detail=f"Packet error: {error_msg}")
+
+        # Re-enable torque if it was enabled
+        if torque_was_enabled:
+            print(f"Re-enabling torque")
+            dxl_comm_result, dxl_error = controller.packetHandler.write1ByteTxRx(
+                controller.portHandler, motor_id, 64, 1
+            )
+            if dxl_comm_result != COMM_SUCCESS or dxl_error != 0:
+                print(f"Warning: Failed to re-enable torque")
+
+        # Verify the mode was set
+        read_mode, result, error = controller.packetHandler.read1ByteTxRx(
+            controller.portHandler, motor_id, 11
+        )
+
+        mode_names = {
+            0: "Current Control",
+            1: "Velocity Control",
+            3: "Position Control",
+            4: "Extended Position Control",
+            5: "Current-based Position Control",
+            16: "PWM Control"
+        }
+
+        mode_name = mode_names.get(read_mode, f"Unknown ({read_mode})")
+
+        if result == COMM_SUCCESS:
+            print(f"Operating mode verified: {read_mode} ({mode_name})")
+            return {
+                "status": "success",
+                "message": f"Operating mode set to {mode_name}",
+                "mode": read_mode,
+                "mode_name": mode_name,
+                "torque_re_enabled": torque_was_enabled
+            }
+        else:
+            raise HTTPException(status_code=500, detail="Failed to verify operating mode")
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Exception in set_motor_operating_mode: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/motor/{motor_id}/operating_mode")
+async def get_motor_operating_mode(motor_id: int):
+    """Get current motor operating mode."""
+    global controller
+
+    if not controller or not controller.connected:
+        raise HTTPException(status_code=400, detail="Not connected to motors")
+
+    try:
+        # Read operating mode (address 11, 1 byte)
+        read_mode, result, error = controller.packetHandler.read1ByteTxRx(
+            controller.portHandler, motor_id, 11
+        )
+
+        if result != COMM_SUCCESS:
+            raise HTTPException(status_code=500, detail="Failed to read operating mode")
+
+        mode_names = {
+            0: "Current Control",
+            1: "Velocity Control",
+            3: "Position Control",
+            4: "Extended Position Control",
+            5: "Current-based Position Control",
+            16: "PWM Control"
+        }
+
+        mode_name = mode_names.get(read_mode, f"Unknown ({read_mode})")
+
+        return {
+            "status": "success",
+            "mode": read_mode,
+            "mode_name": mode_name
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Exception in get_motor_operating_mode: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 

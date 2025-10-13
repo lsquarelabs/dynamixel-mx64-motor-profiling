@@ -226,7 +226,7 @@ All graphs use fixed Y-axis ranges based on MX-64 specifications:
 
 | Graph | Range | Unit |
 |-------|-------|------|
-| Position (degrees) | -180 to +180 | ° |
+| Position (degrees) | 0 to 360 | ° |
 | Position (raw) | 0 to 4095 | pulse |
 | Velocity | -80 to +80 | rev/min |
 | Current | -5500 to +5500 | mA |
